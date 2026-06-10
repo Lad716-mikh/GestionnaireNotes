@@ -4,6 +4,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -19,6 +21,7 @@ import com.example.gestionnairenotes.database.NoteDAO;
 import com.example.gestionnairenotes.model.Note;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
+import java.util.Collections;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNoteClickListener {
@@ -27,10 +30,13 @@ public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNot
     private NoteAdapter adapter;
     private NoteDAO noteDAO;
     private TextView textAucuneNote;
+    private TextView textCompteur;
     private EditText editRecherche;
     private Button btnFavoris;
     private FloatingActionButton fabAjouter;
+
     private boolean filtreActif = false;
+    private boolean triParNom = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,6 +45,7 @@ public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNot
 
         recyclerNotes = findViewById(R.id.recyclerNotes);
         textAucuneNote = findViewById(R.id.textAucuneNote);
+        textCompteur = findViewById(R.id.textCompteur);
         editRecherche = findViewById(R.id.editRecherche);
         btnFavoris = findViewById(R.id.btnFavoris);
         fabAjouter = findViewById(R.id.fabAjouter);
@@ -103,13 +110,39 @@ public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNot
         });
     }
 
+    // Menu tri
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        menu.add(0, 1, 0, "Trier par nom");
+        menu.add(0, 2, 0, "Trier par date");
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == 1) {
+            triParNom = true;
+            chargerNotes();
+        } else if (item.getItemId() == 2) {
+            triParNom = false;
+            chargerNotes();
+        }
+        return true;
+    }
+
     private void chargerNotes() {
         List<Note> notes = noteDAO.getToutesLesNotes();
+        if (triParNom) {
+            Collections.sort(notes, (a, b) -> a.getTitre().compareToIgnoreCase(b.getTitre()));
+        }
         afficherListe(notes);
     }
 
     private void afficherFavoris() {
         List<Note> favoris = noteDAO.getFavoris();
+        if (triParNom) {
+            Collections.sort(favoris, (a, b) -> a.getTitre().compareToIgnoreCase(b.getTitre()));
+        }
         afficherListe(favoris);
     }
 
@@ -119,6 +152,9 @@ public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNot
     }
 
     private void afficherListe(List<Note> notes) {
+        // Compteur
+        textCompteur.setText(notes.size() + " note(s)");
+
         if (notes.isEmpty()) {
             recyclerNotes.setVisibility(View.GONE);
             textAucuneNote.setVisibility(View.VISIBLE);
@@ -126,6 +162,7 @@ public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNot
             recyclerNotes.setVisibility(View.VISIBLE);
             textAucuneNote.setVisibility(View.GONE);
         }
+
         if (adapter == null) {
             adapter = new NoteAdapter(this, notes, this);
             recyclerNotes.setAdapter(adapter);
@@ -149,6 +186,7 @@ public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNot
         startActivity(intent);
     }
 
+    // Clic simple → modifier
     @Override
     public void onNoteClick(Note note) {
         Intent intent = new Intent(this, NoteActivity.class);
@@ -157,6 +195,7 @@ public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNot
         startActivity(intent);
     }
 
+    // Double clic → favori
     @Override
     public void onNoteDoubleClick(Note note) {
         noteDAO.basculerFavori(note);
@@ -165,6 +204,30 @@ public class MainActivity extends AppCompatActivity implements NoteAdapter.OnNot
         } else {
             chargerNotes();
         }
+    }
+
+    // Suppression
+    @Override
+    public void onNoteLongClick(Note note) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Supprimer")
+                .setMessage("Supprimer la note \"" + note.getTitre() + "\" ?")
+                .setPositiveButton("Supprimer", (dialog, which) -> {
+                    noteDAO.supprimerNote(note.getId());
+                    chargerNotes();
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    // Partage
+    @Override
+    public void onNoteShare(Note note) {
+        Intent intent = new Intent(Intent.ACTION_SEND);
+        intent.setType("text/plain");
+        intent.putExtra(Intent.EXTRA_SUBJECT, note.getTitre());
+        intent.putExtra(Intent.EXTRA_TEXT, note.getTitre() + "\n\n" + note.getContenu());
+        startActivity(Intent.createChooser(intent, "Partager via"));
     }
 
     @Override

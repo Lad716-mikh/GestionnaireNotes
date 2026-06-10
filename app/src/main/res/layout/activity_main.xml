@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     android:background="@color/blanc">
 
+    <!-- Barre de recherche et bouton Favoris -->
     <LinearLayout
         android:id="@+id/layoutRecherche"
         android:layout_width="match_parent"
@@ -39,6 +40,19 @@
 
     </LinearLayout>
 
+    <!-- Compteur de notes -->
+    <TextView
+        android:id="@+id/textCompteur"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/layoutRecherche"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="4dp"
+        android:textSize="12sp"
+        android:textColor="@color/gris"
+        android:text="0 note(s)"/>
+
+    <!-- Message liste vide -->
     <TextView
         android:id="@+id/textAucuneNote"
         android:layout_width="wrap_content"
@@ -49,11 +63,12 @@
         android:layout_centerInParent="true"
         android:visibility="gone"/>
 
+    <!-- Liste des notes -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerNotes"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/layoutRecherche"
+        android:layout_below="@id/textCompteur"
         android:layout_above="@+id/fabAjouter"
         android:paddingBottom="16dp"/>
 

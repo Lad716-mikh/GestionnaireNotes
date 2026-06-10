@@ -22,10 +22,11 @@ public class NoteAdapter extends RecyclerView.Adapter<NoteAdapter.NoteViewHolder
     private List<Note> notes;
     private OnNoteClickListener listener;
 
-    // Interface pour les clics
     public interface OnNoteClickListener {
         void onNoteClick(Note note);
         void onNoteDoubleClick(Note note);
+        void onNoteLongClick(Note note);
+        void onNoteShare(Note note);
     }
 
     public NoteAdapter(Context context, List<Note> notes, OnNoteClickListener listener) {
@@ -45,24 +46,17 @@ public class NoteAdapter extends RecyclerView.Adapter<NoteAdapter.NoteViewHolder
     public void onBindViewHolder(@NonNull NoteViewHolder holder, int position) {
         Note note = notes.get(position);
 
-        // Titre et date
         holder.textTitre.setText(note.getTitre());
         holder.textDate.setText(note.getDate());
-
-        // Couleur de fond
         holder.layoutNote.setBackgroundColor(Color.parseColor(note.getCouleur()));
 
-        // Icône favori
         if (note.isFavori()) {
             holder.imageFavori.setVisibility(View.VISIBLE);
         } else {
             holder.imageFavori.setVisibility(View.GONE);
         }
 
-        // Clic simple → modification
-        holder.itemView.setOnClickListener(v -> listener.onNoteClick(note));
-
-        // Double clic → favori
+        // Clic simple et double clic
         holder.itemView.setOnClickListener(new View.OnClickListener() {
             private int nbClics = 0;
             private final long DELAI = 300;
@@ -80,6 +74,15 @@ public class NoteAdapter extends RecyclerView.Adapter<NoteAdapter.NoteViewHolder
                 }, DELAI);
             }
         });
+
+        // Long clic → suppression
+        holder.itemView.setOnLongClickListener(v -> {
+            listener.onNoteLongClick(note);
+            return true;
+        });
+
+        // Icône partage
+        holder.imagePartage.setOnClickListener(v -> listener.onNoteShare(note));
     }
 
     @Override
@@ -87,18 +90,17 @@ public class NoteAdapter extends RecyclerView.Adapter<NoteAdapter.NoteViewHolder
         return notes.size();
     }
 
-    // Mettre à jour la liste
     public void mettreAJourListe(List<Note> nouvellesNotes) {
         this.notes = nouvellesNotes;
         notifyDataSetChanged();
     }
 
-    // ViewHolder
     public static class NoteViewHolder extends RecyclerView.ViewHolder {
         View layoutNote;
         TextView textTitre;
         TextView textDate;
         ImageView imageFavori;
+        ImageView imagePartage;
 
         public NoteViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -106,6 +108,7 @@ public class NoteAdapter extends RecyclerView.Adapter<NoteAdapter.NoteViewHolder
             textTitre = itemView.findViewById(R.id.textTitre);
             textDate = itemView.findViewById(R.id.textDate);
             imageFavori = itemView.findViewById(R.id.imageFavori);
+            imagePartage = itemView.findViewById(R.id.imagePartage);
         }
     }
 }
